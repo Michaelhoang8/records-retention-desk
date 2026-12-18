@@ -14,7 +14,8 @@ def test_counts_match_sources():
     assert c["foia"] == 1013
     assert c["contracts"] == 622
     assert c["alberta"] == 536
-    assert c["records"] == c["foia"] + c["contracts"] + c["alberta"]
+    assert c["grants"] == 431
+    assert c["records"] == c["foia"] + c["contracts"] + c["alberta"] + c["grants"]
     assert c["schedule_items"] == 322
 
 
@@ -89,3 +90,18 @@ def test_alberta_rule_is_ten_years_after_expiry():
 def test_alberta_files_carry_no_vendor_names():
     header = (b.RAW / "ab-environment-parks-solesource.csv").read_text().splitlines()[0]
     assert "vendor" not in header.lower()
+
+
+def test_grant_clock_starts_at_fiscal_year_end_and_runs_seven_years():
+    g = [r for r in DESK["records"] if r["series"] == "ab-grant"]
+    for r in g:
+        fy_start = int(r["id"].split("-")[1])
+        assert r["event_date"] == f"{fy_start + 1}-03-31"
+        assert r["eligible_date"] == f"{fy_start + 8}-03-31"
+        assert r["rule"] == "ARDA 0715"
+
+
+def test_grants_carry_no_recipient_names_and_no_landowner_compensation():
+    text = (b.RAW / "ab-env-grants.csv").read_text()
+    assert "recipient" not in text.splitlines()[0].lower()
+    assert "SURFACE RIGHTS" not in text

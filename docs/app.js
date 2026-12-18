@@ -5,7 +5,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = iso => new Date(iso + "T12:00:00").toLocaleDateString("en-CA", { day: "numeric", month: "short", year: "numeric" });
 const money = n => n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
-const KIND = { foia: "U.S. information request", contract: "U.S. contract", "ab-contract": "Alberta contract" };
+const KIND = { foia: "U.S. information request", contract: "U.S. contract", "ab-contract": "Alberta contract", "ab-grant": "Alberta grant" };
 const STATUS = { active: "In use", retain: "Keeping", eligible: "Ready to destroy", hold: "On legal hold", destroyed: "Destroyed" };
 
 /* ---------- saved desk state (this browser only) ---------- */
@@ -34,7 +34,7 @@ const boxes = [...new Set(R.map(r => r.box))].sort();
 const inBox = new Map(boxes.map(b => [b, R.filter(r => r.box === b).sort((a, b2) => a.event_date.localeCompare(b2.event_date))]));
 
 function shelfLabel(list) {
-  const kind = list[0].startsWith("CON") ? "U.S. contracts ending" : list[0].startsWith("ABC") ? "Alberta contracts expiring" : "U.S. requests closed";
+  const kind = list[0].startsWith("CON") ? "U.S. contracts ending" : list[0].startsWith("ABC") ? "Alberta contracts expiring" : list[0].startsWith("ABG") ? "Alberta grants, fiscal year ending" : "U.S. requests closed";
   const yrs = list.map(b => b.split("-")[1]);
   const a = yrs[0], z = yrs[yrs.length - 1];
   return `${kind} ${a === z ? a : a + "–" + z}`;
@@ -44,7 +44,7 @@ function drawShelves() {
   const el = $("#shelves");
   const groupsOf = p => boxes.filter(b => b.startsWith(p));
   const rows = [];
-  for (const group of [groupsOf("CON"), groupsOf("FOI"), groupsOf("ABC")]) for (let i = 0; i < group.length; i += 10) rows.push(group.slice(i, i + 10));
+  for (const group of [groupsOf("CON"), groupsOf("FOI"), groupsOf("ABC"), groupsOf("ABG")]) for (let i = 0; i < group.length; i += 10) rows.push(group.slice(i, i + 10));
   let n = 0;
   el.innerHTML = rows.map((row, si) => `
     <div class="shelf-wrap" role="listitem">
@@ -150,7 +150,7 @@ function showCert(recs, done, meta = {}) {
     <h2>${done ? "Certificate " + no : recs.length.toLocaleString() + " files will be destroyed"}</h2>
     <dl class="cert-meta">
       <dt>Date</dt><dd>${fmt(meta.date || asOf)}</dd>
-      <dt>Files</dt><dd>${recs.length.toLocaleString()} (${recs.filter(r => r.series === "foia").length} information requests, ${recs.filter(r => r.series === "contract").length} U.S. contracts, ${recs.filter(r => r.series === "ab-contract").length} Alberta contracts)</dd>
+      <dt>Files</dt><dd>${recs.length.toLocaleString()} (${recs.filter(r => r.series === "foia").length} information requests, ${recs.filter(r => r.series === "contract").length} U.S. contracts, ${recs.filter(r => r.series === "ab-contract").length} Alberta contracts, ${recs.filter(r => r.series === "ab-grant").length} Alberta grants)</dd>
       <dt>From boxes</dt><dd class="mono">${boxesHit.join(", ")}</dd>
       ${rules.map(g => `<dt>Under</dt><dd>${g.item}, ${esc(g.title)}. Authority <span class="mono">${esc(g.authority)}</span></dd>`).join("")}
       <dt>Reviewed by</dt><dd>${esc(who)}</dd>
@@ -208,7 +208,7 @@ function openFile(id) {
     <p>${esc(r.title)}</p>
     <span class="status ${st}">${STATUS[st]}</span>
     <dl>
-      ${r.series === "ab-contract" ? `<dt>Department</dt><dd>${esc(r.party)}</dd><dt>Value</dt><dd>${money(r.amount)} CAD${r.amendments ? `, including ${r.amendments} amendment${r.amendments > 1 ? "s" : ""}` : ""}</dd><dt>Runs</dt><dd>${r.start_date ? fmt(r.start_date) : "unknown"} to ${fmt(r.event_date)}</dd><dt>Sole-source reason</dt><dd>Code ${esc(r.office)} under Alberta's sole-source rules</dd>` : r.series === "contract" ? `<dt>Vendor</dt><dd>${esc(r.party)}</dd><dt>Value</dt><dd>${money(r.amount)}</dd><dt>Bought through</dt><dd>${esc(r.office)}</dd><dt>Runs</dt><dd>${fmt(r.start_date)} to ${fmt(r.event_date)}</dd>`
+      ${r.series === "ab-grant" ? `<dt>Ministry</dt><dd>${esc(r.party)}</dd><dt>Program</dt><dd>${esc(r.title)}</dd><dt>Paid</dt><dd>${money(r.amount)} CAD in ${r.payments} payment${r.payments > 1 ? "s" : ""}, ${fmt(r.start_date)} to ${fmt(r.last_payment)}</dd><dt>Funded from</dt><dd>${esc(r.office)}</dd><dt>Recipient</dt><dd>Withheld at this desk</dd>` : r.series === "ab-contract" ? `<dt>Department</dt><dd>${esc(r.party)}</dd><dt>Value</dt><dd>${money(r.amount)} CAD${r.amendments ? `, including ${r.amendments} amendment${r.amendments > 1 ? "s" : ""}` : ""}</dd><dt>Runs</dt><dd>${r.start_date ? fmt(r.start_date) : "unknown"} to ${fmt(r.event_date)}</dd><dt>Sole-source reason</dt><dd>Code ${esc(r.office)} under Alberta's sole-source rules</dd>` : r.series === "contract" ? `<dt>Vendor</dt><dd>${esc(r.party)}</dd><dt>Value</dt><dd>${money(r.amount)}</dd><dt>Bought through</dt><dd>${esc(r.office)}</dd><dt>Runs</dt><dd>${fmt(r.start_date)} to ${fmt(r.event_date)}</dd>`
         : `<dt>Opened</dt><dd>${r.opened_year ?? "unknown"}</dd><dt>Closed</dt><dd>${fmt(r.event_date)}</dd><dt>Outcome</dt><dd>${esc(r.outcome)}</dd>`}
       <dt>Box</dt><dd class="mono">${r.box}</dd>
       <dt>Rule</dt><dd>${rule.item}: ${esc(rule.title)}</dd>
@@ -234,7 +234,7 @@ function openFile(id) {
 function openBox(b) {
   const recs = inBox.get(b);
   openDrawer(`<p class="d-kind">Box</p><h2 id="d-title" class="mono">${b}</h2>
-    <p>${recs.length} ${recs[0].series === "foia" ? "U.S. information request files closed" : recs[0].series === "ab-contract" ? "Alberta contract files expiring" : "U.S. contract files ending"} in ${b.split("-")[1]}.</p>
+    <p>${recs.length} ${recs[0].series === "foia" ? "U.S. information request files closed" : recs[0].series === "ab-contract" ? "Alberta contract files expiring" : recs[0].series === "ab-grant" ? "Alberta grant files for the fiscal year ending" : "U.S. contract files ending"} in ${b.split("-")[1]}.</p>
     <ul class="box-list">${recs.map(r => { const st = status(r); return `<li data-id="${esc(r.id)}"><span><span class="mono">${esc(r.id)}</span> ${esc(r.title)}</span><span class="status ${st}">${STATUS[st]}</span></li>`; }).join("")}</ul>`);
   $("#d-body .box-list").addEventListener("click", e => { const li = e.target.closest("li[data-id]"); if (li) openFile(li.dataset.id); });
 }
@@ -261,7 +261,7 @@ function renderRules() {
 }
 function renderChecks() {
   const c = desk.counts;
-  $("#stats").innerHTML = [[c.records, "files filed"], [c.foia, "information requests"], [c.contracts, "U.S. contracts"], [c.alberta, "Alberta contracts"], [c.boxes, "boxes"], [desk.issues.length, "rows flagged"]]
+  $("#stats").innerHTML = [[c.records, "files filed"], [c.foia, "information requests"], [c.contracts, "U.S. contracts"], [c.alberta, "Alberta contracts"], [c.grants, "Alberta grants"], [c.boxes, "boxes"], [desk.issues.length, "rows flagged"]]
     .map(([n, l]) => `<div class="stat"><b>${n.toLocaleString()}</b><span>${l}</span></div>`).join("");
   $("#issues").innerHTML = desk.issues.map(i => `<tr><td>${esc(i.source)}</td><td class="mono">${esc(i.record)}</td><td>${esc(i.issue)}</td></tr>`).join("");
   const max = c.foia_outcomes[0][1];

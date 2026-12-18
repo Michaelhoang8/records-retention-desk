@@ -7,6 +7,10 @@ Inputs (data/raw):
   ab-environment-parks-solesource.csv
                            Government of Alberta sole-source service contracts, Environment and Parks
                            (vendor names and addresses removed: some vendors are private individuals)
+  ab-env-grants.csv        Government of Alberta grant payments disclosure, Environment ministry, fiscal years
+                           2019-20 and 2022-23, grouped into one grant file per recipient, program and year.
+                           Recipient names removed. Surface-rights landowner compensation is excluded: it is
+                           program (mandate) money, which ARDA says must follow the program's own schedule.
 
 Output: docs/data/desk.json
 """
@@ -27,6 +31,8 @@ OUT = ROOT / "docs" / "data" / "desk.json"
 FOIA_RULE = "GRS 4.2.020"
 CONTRACT_RULE = "GRS 1.1.010"
 AB_RULE = "ARDA 0685"
+GRANT_RULE = "ARDA 0715"
+GRANT_RETENTION_YEARS = 7    # ARDA 0715 master set: 7 years after all grant requirements are met
 AB_RETENTION_YEARS = 10      # ARDA 0685 master set: 10 years after expiry and full satisfaction of conditions
 FOIA_RETENTION_YEARS = 6      # published wording: 6 years after final agency action
 CONTRACT_RETENTION_YEARS = 6  # 6 years after final action (contract completion / final payment)
@@ -192,11 +198,34 @@ def load_alberta(path: Path, issues: list[dict]) -> list[dict]:
     return list(files.values())
 
 
+def load_grants(path: Path, issues: list[dict]) -> list[dict]:
+    """Alberta grant files. ARDA counts financial records by fiscal year (April 1 to March 31), so the clock
+    starts when the fiscal year of the last payment closes."""
+    out = []
+    with path.open(encoding="utf-8", newline="") as f:
+        for g in csv.DictReader(f):
+            fy_end = int(g["fiscal_year"][:4]) + 1
+            amt = float(g["amount"] or 0)
+            if amt <= 0:
+                issues.append({"source": path.name, "record": g["grant_file"], "issue": "grant total is zero or negative (payments reversed)"})
+            out.append({
+                "id": g["grant_file"], "series": "ab-grant", "title": sentence(g["program"]) or "(no program)",
+                "party": re.sub(r"\bAnd\b", "and", clean(g["ministry"]).title()), "amount": round(amt, 2), "payments": int(g["payments"]),
+                "office": "Lottery fund" if g["lottery"].upper() == "TRUE" else "General revenue",
+                "start_date": g["first_payment"], "last_payment": g["last_payment"],
+                "event_date": f"{fy_end}-03-31", "event_label": "Fiscal year closes", "source": path.name,
+            })
+    return out
+
+
 def assign_retention(rec: dict) -> dict:
     ev = date.fromisoformat(rec["event_date"])
     if rec["series"] == "foia":
         rec["rule"] = FOIA_RULE
         rec["eligible_date"] = add_years(ev, FOIA_RETENTION_YEARS).isoformat()
+    elif rec["series"] == "ab-grant":
+        rec["rule"] = GRANT_RULE
+        rec["eligible_date"] = add_years(ev, GRANT_RETENTION_YEARS).isoformat()
     elif rec["series"] == "ab-contract":
         rec["rule"] = AB_RULE
         rec["eligible_date"] = add_years(ev, AB_RETENTION_YEARS).isoformat()
@@ -213,7 +242,7 @@ def assign_boxes(records: list[dict]) -> None:
         groups[(r["series"], r["event_date"][:4])].append(r)
     for (series, year), recs in sorted(groups.items()):
         recs.sort(key=lambda r: (r["event_date"], r["id"]))
-        prefix = {"foia": "FOI", "contract": "CON", "ab-contract": "ABC"}[series]
+        prefix = {"foia": "FOI", "contract": "CON", "ab-contract": "ABC", "ab-grant": "ABG"}[series]
         for i, r in enumerate(recs):
             r["box"] = f"{prefix}-{year}-{i // BOX_SIZE + 1:02d}"
 
@@ -225,7 +254,8 @@ def build(as_of: str = "2026-12-18") -> dict:
     foia = load_foia(sorted(RAW.glob("CY20*.csv")), issues)
     contracts = load_contracts(RAW / "tigta-contracts.json", issues)
     alberta = load_alberta(RAW / "ab-environment-parks-solesource.csv", issues)
-    records = [assign_retention(r) for r in foia + contracts + alberta]
+    grants = load_grants(RAW / "ab-env-grants.csv", issues)
+    records = [assign_retention(r) for r in foia + contracts + alberta + grants]
     assign_boxes(records)
     records.sort(key=lambda r: (r["eligible_date"], r["id"]))
 
@@ -242,6 +272,17 @@ def build(as_of: str = "2026-12-18") -> dict:
                             "performance period as final action, so contracts still running are kept as active.")
         g["jurisdiction"] = "United States"
         rules[item] = g
+    rules[GRANT_RULE] = {
+        "item": GRANT_RULE, "title": "Grants, master set: administration of financial assistance projects",
+        "group": "Finance", "disposition": "Destroy", "years": "7", "type": "Event Age",
+        "event": "When all grant requirements are met",
+        "authority": "Administrative Records Disposition Authority (ARDA), schedule 1986/050",
+        "jurisdiction": "Alberta",
+        "applied": ("Keep 7 years after all grant requirements are met, then destroy. ARDA counts financial "
+                    "records by fiscal year, so the desk starts the clock when the fiscal year of the last "
+                    "payment closes (March 31). Grants tied to a ministry's own mandate follow that program's "
+                    "schedule instead, so landowner compensation payments were left out."),
+    }
     rules[AB_RULE] = {
         "item": AB_RULE, "title": "Contracts, master set: financial agreements, cost sharing agreements, personal and service contracts",
         "group": "Finance", "disposition": "Destroy", "years": "10", "type": "Event Age",
@@ -263,6 +304,7 @@ def build(as_of: str = "2026-12-18") -> dict:
             "schedule": "NARA General Records Schedules, machine-implementable CSV, Transmittal 37",
             "foia": "TIGTA FOIA logs, calendar years 2022-2024",
             "contracts": "USAspending.gov contract awards funded by TIGTA, retrieved 2026-12-18",
+            "grants": "Government of Alberta grant payments disclosure (Open Government Portal), Environment ministry, 2019-20 and 2022-23",
             "alberta": "Government of Alberta sole-source service contracts (Open Government Portal), Environment and Parks",
         },
         "rules": rules,
@@ -272,6 +314,7 @@ def build(as_of: str = "2026-12-18") -> dict:
             "foia": len(foia),
             "contracts": len(contracts),
             "alberta": len(alberta),
+            "grants": len(grants),
             "alberta_amendments": sum(r["amendments"] for r in alberta),
             "boxes": len({r["box"] for r in records}),
             "schedule_items": len(grs),
@@ -287,7 +330,7 @@ def main() -> int:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(desk, separators=(",", ":")))
     c = desk["counts"]
-    print(f"{c['records']} records ({c['foia']} request files, {c['contracts']} U.S. contracts, {c['alberta']} Alberta contracts) in {c['boxes']} boxes; "
+    print(f"{c['records']} records ({c['foia']} request files, {c['contracts']} U.S. contracts, {c['alberta']} Alberta contracts, {c['grants']} Alberta grants) in {c['boxes']} boxes; "
           f"{len(desk['issues'])} data issues logged -> {OUT.relative_to(ROOT)}")
     return 0
 

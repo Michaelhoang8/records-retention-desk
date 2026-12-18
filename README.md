@@ -2,7 +2,7 @@
 
 **A tool for keeping an office's files for exactly as long as the rules say, and then destroying them safely with a paper trail.**
 
-It files 2,171 real government records, each under its own government's retention rules: 1,013 public information requests and 622 contracts from a U.S. federal inspector general's office under the U.S. National Archives schedule, and 536 Government of Alberta contracts under Alberta's records disposition authority. It works out the day each file may legally be destroyed, lets you freeze files under a legal hold, and walks a reviewer through destroying what's due with a printable certificate.
+It files 2,602 real government records, each under its own government's retention rules: 1,013 public information requests and 622 contracts from a U.S. federal inspector general's office under the U.S. National Archives schedule, and 536 contracts and 431 grant files from the Government of Alberta under Alberta's records disposition authority. It works out the day each file may legally be destroyed, lets you freeze files under a legal hold, and walks a reviewer through destroying what's due with a printable certificate.
 
 **[Open the live desk](https://michaelhoang8.github.io/records-retention-desk/)**
 
@@ -21,6 +21,8 @@ It files 2,171 real government records, each under its own government's retentio
 
   ![An Alberta contract under ARDA item 0685](docs/media/alberta-card.png)
 
+  ![An Alberta grant file under ARDA item 0715](docs/media/grant-card.png)
+
 - **Place and release legal holds.** A held file can't be destroyed, even after its time is up, until someone releases the hold with a reason on record.
 - **Run a destruction review.** The desk lists only files that are past their date and not on hold. You tick the ones you've checked, sign as reviewer, and confirm. It issues a numbered certificate of destruction naming each file, the boxes they came from and the rule they were destroyed under.
 
@@ -37,17 +39,19 @@ It files 2,171 real government records, each under its own government's retentio
 | Retention rules | U.S. National Archives (NARA) General Records Schedule, machine-readable CSV, Transmittal 37: 322 items |
 | Information request files | Treasury Inspector General for Tax Administration (TIGTA) Freedom of Information Act logs, 2022 to 2024: 1,013 requests |
 | U.S. contract files | USAspending.gov contract awards funded by TIGTA: 622 awards, 2014 to 2028 |
-| Alberta retention rule | Government of Alberta Administrative Records Disposition Authority (ARDA), schedule 1986/050, item 0685 |
+| Alberta retention rules | Government of Alberta Administrative Records Disposition Authority (ARDA), schedule 1986/050, items 0685 (contracts) and 0715 (grants) |
 | Alberta contract files | Government of Alberta sole-source service contracts, Environment and Parks: 536 contracts plus 90 amendments, from 2015 |
+| Alberta grant files | Government of Alberta grant payments disclosure, Environment ministry, fiscal years 2019-20 and 2022-23: 431 grant files built from the individual payments |
 
-The U.S. data is public domain; the Alberta data is under the Open Government Licence – Alberta. The request logs carry no requester names, and vendor names and addresses were left out of the Alberta files because some vendors are private individuals.
+The U.S. data is public domain; the Alberta data is under the Open Government Licence – Alberta. The request logs carry no requester names, and vendor and recipient names were left out of the Alberta files because some are private individuals.
 
-Three rules apply here:
+Four rules apply here:
 
 - **GRS 4.2.020, access and disclosure request files.** Destroy 6 years after final agency action, or 3 years after a final court ruling, whichever is later. NARA's own CSV flags this item as *not machine-implementable*, so the desk applies the published wording: the clock starts on the closing date, and a case that goes to court is put on legal hold until the ruling.
 - **GRS 1.1.010, financial transaction records**, which covers contracts. Destroy 6 years after final action. The desk treats the end of a contract's performance period as final action, so contracts still running count as in use.
 
 - **ARDA 0685, contracts (Alberta).** Keep 10 years after the contract expires and all its conditions are met, then destroy. A contract number ending in "(a)" is an amendment, so it's filed with its original contract, and the clock starts on the latest end date across them.
+- **ARDA 0715, grants (Alberta).** Keep 7 years after all grant requirements are met, then destroy. ARDA counts financial records by fiscal year, so the clock starts when the fiscal year of the last payment closes (March 31). Payments to one recipient under one program in one year are filed together as one grant file. ARDA itself says grants tied to a ministry's own mandate must follow that program's schedule instead, so 5,415 surface-rights compensation payments to landowners were left out.
 
 Box numbers and shelf positions are the desk's own filing: files are grouped by kind and by the year their clock starts, 40 to a box.
 
