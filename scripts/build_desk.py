@@ -4,6 +4,9 @@ Inputs (data/raw):
   grs.csv                  NARA General Records Schedules, machine-implementable CSV (Transmittal 37)
   CY2022.csv .. CY2024.csv TIGTA FOIA logs (requests closed in each calendar year)
   tigta-contracts.json     USAspending contract awards funded by TIGTA (FY2019-FY2025 window)
+  ab-environment-parks-solesource.csv
+                           Government of Alberta sole-source service contracts, Environment and Parks
+                           (vendor names and addresses removed: some vendors are private individuals)
 
 Output: docs/data/desk.json
 """
@@ -23,6 +26,8 @@ OUT = ROOT / "docs" / "data" / "desk.json"
 
 FOIA_RULE = "GRS 4.2.020"
 CONTRACT_RULE = "GRS 1.1.010"
+AB_RULE = "ARDA 0685"
+AB_RETENTION_YEARS = 10      # ARDA 0685 master set: 10 years after expiry and full satisfaction of conditions
 FOIA_RETENTION_YEARS = 6      # published wording: 6 years after final agency action
 CONTRACT_RETENTION_YEARS = 6  # 6 years after final action (contract completion / final payment)
 BOX_SIZE = 40
@@ -149,11 +154,52 @@ def load_contracts(path: Path, issues: list[dict]) -> list[dict]:
     return list(out.values())
 
 
+def load_alberta(path: Path, issues: list[dict]) -> list[dict]:
+    """Alberta contracts. A number ending in "(a)" is an amendment: it is filed with its original contract."""
+    files: dict[str, dict] = {}
+    with path.open(encoding="utf-8", newline="") as f:
+        for c in csv.DictReader(f):
+            raw = clean(c["contractNumber"])
+            base = clean(re.sub(r"\(a\)\s*$", "", raw, flags=re.I))
+            start = parse_us_date(c["startDate"].split(" ")[0])
+            end = parse_us_date(c["endDate"].split(" ")[0])
+            if not base or end is None:
+                issues.append({"source": path.name, "record": raw or "?", "issue": "missing contract number or end date"})
+                continue
+            amt = float(c["contractAmount"] or 0)
+            rec = files.get(base)
+            if rec is None:
+                rec = files[base] = {
+                    "id": base, "series": "ab-contract", "title": sentence(c["contractServices"]) or "(no description)",
+                    "party": clean(c["department"]), "office": clean(c["permittedSituations"]),
+                    "amount": 0.0, "amendments": 0, "start_date": start.isoformat() if start else None,
+                    "event_date": end.isoformat(), "event_label": "Contract expires", "source": path.name,
+                }
+            elif raw == base:
+                issues.append({"source": path.name, "record": raw, "issue": "contract number listed twice; amounts combined"})
+            if raw != base:
+                rec["amendments"] += 1
+            rec["amount"] = round(rec["amount"] + amt, 2)
+            if end.isoformat() > rec["event_date"]:
+                rec["event_date"] = end.isoformat()
+    orphans = [r for r in files.values() if r["start_date"] is None]
+    for r in files.values():
+        if r["event_date"] > "2040-12-31":
+            issues.append({"source": path.name, "record": r["id"],
+                           "issue": f"implausible end date {r['event_date']} (likely a typing error at the source); filed as published, flag for correction"})
+    for r in orphans:
+        issues.append({"source": path.name, "record": r["id"], "issue": "no start date"})
+    return list(files.values())
+
+
 def assign_retention(rec: dict) -> dict:
     ev = date.fromisoformat(rec["event_date"])
     if rec["series"] == "foia":
         rec["rule"] = FOIA_RULE
         rec["eligible_date"] = add_years(ev, FOIA_RETENTION_YEARS).isoformat()
+    elif rec["series"] == "ab-contract":
+        rec["rule"] = AB_RULE
+        rec["eligible_date"] = add_years(ev, AB_RETENTION_YEARS).isoformat()
     else:
         rec["rule"] = CONTRACT_RULE
         rec["eligible_date"] = add_years(ev, CONTRACT_RETENTION_YEARS).isoformat()
@@ -167,7 +213,7 @@ def assign_boxes(records: list[dict]) -> None:
         groups[(r["series"], r["event_date"][:4])].append(r)
     for (series, year), recs in sorted(groups.items()):
         recs.sort(key=lambda r: (r["event_date"], r["id"]))
-        prefix = "FOI" if series == "foia" else "CON"
+        prefix = {"foia": "FOI", "contract": "CON", "ab-contract": "ABC"}[series]
         for i, r in enumerate(recs):
             r["box"] = f"{prefix}-{year}-{i // BOX_SIZE + 1:02d}"
 
@@ -178,7 +224,8 @@ def build(as_of: str = "2026-12-18") -> dict:
     by_item = {g["item"]: g for g in grs}
     foia = load_foia(sorted(RAW.glob("CY20*.csv")), issues)
     contracts = load_contracts(RAW / "tigta-contracts.json", issues)
-    records = [assign_retention(r) for r in foia + contracts]
+    alberta = load_alberta(RAW / "ab-environment-parks-solesource.csv", issues)
+    records = [assign_retention(r) for r in foia + contracts + alberta]
     assign_boxes(records)
     records.sort(key=lambda r: (r["eligible_date"], r["id"]))
 
@@ -193,7 +240,18 @@ def build(as_of: str = "2026-12-18") -> dict:
         else:
             g["applied"] = ("Destroy 6 years after final action. The desk treats the end of the contract's "
                             "performance period as final action, so contracts still running are kept as active.")
+        g["jurisdiction"] = "United States"
         rules[item] = g
+    rules[AB_RULE] = {
+        "item": AB_RULE, "title": "Contracts, master set: financial agreements, cost sharing agreements, personal and service contracts",
+        "group": "Finance", "disposition": "Destroy", "years": "10", "type": "Event Age",
+        "event": "Expiry of contract and full satisfaction of all conditions",
+        "authority": "Administrative Records Disposition Authority (ARDA), schedule 1986/050",
+        "jurisdiction": "Alberta",
+        "applied": ("Keep 10 years after the contract expires and all its conditions are met, then destroy. "
+                    "The desk starts the clock on the latest end date across the contract and its amendments, "
+                    "since an amendment can extend the contract."),
+    }
 
     groups = defaultdict(list)
     for g in grs:
@@ -205,6 +263,7 @@ def build(as_of: str = "2026-12-18") -> dict:
             "schedule": "NARA General Records Schedules, machine-implementable CSV, Transmittal 37",
             "foia": "TIGTA FOIA logs, calendar years 2022-2024",
             "contracts": "USAspending.gov contract awards funded by TIGTA, retrieved 2026-12-18",
+            "alberta": "Government of Alberta sole-source service contracts (Open Government Portal), Environment and Parks",
         },
         "rules": rules,
         "file_plan": [{"group": k, "items": v} for k, v in sorted(groups.items())],
@@ -212,6 +271,8 @@ def build(as_of: str = "2026-12-18") -> dict:
             "records": len(records),
             "foia": len(foia),
             "contracts": len(contracts),
+            "alberta": len(alberta),
+            "alberta_amendments": sum(r["amendments"] for r in alberta),
             "boxes": len({r["box"] for r in records}),
             "schedule_items": len(grs),
             "foia_outcomes": Counter(r["outcome"] for r in foia).most_common(),
@@ -226,7 +287,7 @@ def main() -> int:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(desk, separators=(",", ":")))
     c = desk["counts"]
-    print(f"{c['records']} records ({c['foia']} request files, {c['contracts']} contracts) in {c['boxes']} boxes; "
+    print(f"{c['records']} records ({c['foia']} request files, {c['contracts']} U.S. contracts, {c['alberta']} Alberta contracts) in {c['boxes']} boxes; "
           f"{len(desk['issues'])} data issues logged -> {OUT.relative_to(ROOT)}")
     return 0
 

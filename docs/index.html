@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Records Retention Desk</title>
-<meta name="description" content="Keep, find and safely destroy an office's records on schedule: 1,635 real request files and contracts filed against the U.S. National Archives retention rules.">
+<meta name="description" content="Keep, find and safely destroy records on schedule: 2,171 real U.S. and Alberta government files, each under its own government's retention rules.">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="masthead">
   <div class="masthead-inner">
     <h1>Records Retention Desk</h1>
-    <p class="lede">Every office keeps files it has to hold for a set time and then destroy. This desk files <strong id="lede-count">1,635</strong> real records from a U.S. federal inspector general's office, works out when each one may legally go, and walks a reviewer through destroying them with a paper trail.</p>
+    <p class="lede">Every office keeps files it has to hold for a set time and then destroy. This desk files <strong id="lede-count">2,171</strong> real records from a U.S. federal inspector general's office and the Government of Alberta, works out when each one may legally go under each government's own rules, and walks a reviewer through destroying them with a paper trail.</p>
   </div>
 </header>
 
@@ -25,8 +25,8 @@
     <div class="dial">
       <label for="asof" class="dial-label">Room as of</label>
       <output id="asof-out" class="dial-date" for="asof">18 Dec 2026</output>
-      <input id="asof" type="range" min="0" max="119" step="1" value="35" aria-describedby="dial-hint">
-      <div class="dial-ticks" aria-hidden="true"><span>2024</span><span>2026</span><span>2028</span><span>2030</span><span>2032</span><span>2033</span></div>
+      <input id="asof" type="range" min="0" max="179" step="1" value="35" aria-describedby="dial-hint">
+      <div class="dial-ticks" aria-hidden="true"><span>2024</span><span>2027</span><span>2030</span><span>2033</span><span>2036</span><span>2038</span></div>
       <div class="dial-actions">
         <button id="play" class="btn btn-quiet" type="button" aria-pressed="false">Play the years</button>
         <button id="today" class="btn btn-quiet" type="button">Back to today</button>
@@ -51,7 +51,7 @@
   <section class="panel" role="tabpanel" id="p-find" aria-labelledby="t-find">
     <div class="filters">
       <label class="field grow"><span>Search</span><input id="q" type="search" placeholder="Request number, vendor, subject, box…" autocomplete="off"></label>
-      <label class="field"><span>Kind</span><select id="f-series"><option value="">All files</option><option value="foia">Information requests</option><option value="contract">Contracts</option></select></label>
+      <label class="field"><span>Kind</span><select id="f-series"><option value="">All files</option><option value="foia">Information requests</option><option value="contract">U.S. contracts</option><option value="ab-contract">Alberta contracts</option></select></label>
       <label class="field"><span>Status</span><select id="f-status"><option value="">Any status</option><option value="active">In use</option><option value="retain">Keeping</option><option value="eligible">Ready to destroy</option><option value="hold">On legal hold</option><option value="destroyed">Destroyed</option></select></label>
       <button id="export" class="btn" type="button">Download list (CSV)</button>
     </div>
@@ -98,7 +98,7 @@
     <h3>The rules this desk follows</h3>
     <div class="rule-cards" id="rule-cards"></div>
     <h3 class="mt">The full schedule</h3>
-    <p>All <span id="plan-n">322</span> items of the U.S. National Archives General Records Schedule, grouped by subject. Two of them apply to the files in this room.</p>
+    <p>All <span id="plan-n">322</span> items of the U.S. National Archives General Records Schedule, grouped by subject. Two of them apply to the U.S. files in this room; Alberta files follow ARDA item 0685, shown above.</p>
     <label class="field grow plan-search"><span>Search the schedule</span><input id="plan-q" type="search" placeholder="e.g. payroll, email, training"></label>
     <div class="plan" id="plan"></div>
   </section>
@@ -137,7 +137,7 @@
 </dialog>
 
 <footer class="foot">
-  <p>Sources: U.S. National Archives General Records Schedule (Transmittal 37, machine-readable CSV); TIGTA Freedom of Information Act logs, 2022–2024; USAspending.gov contract awards funded by TIGTA. All public domain U.S. government data. Box numbers and shelf positions are this desk's own filing.</p>
+  <p>Sources: U.S. National Archives General Records Schedule (Transmittal 37, machine-readable CSV); TIGTA Freedom of Information Act logs, 2022–2024; USAspending.gov contract awards funded by TIGTA (public domain U.S. government data); Government of Alberta sole-source service contracts and Administrative Records Disposition Authority (Open Government Licence – Alberta). Vendor names were left out of the Alberta files. Box numbers and shelf positions are this desk's own filing.</p>
 </footer>
 <script src="app.js" type="module"></script>
 </body>

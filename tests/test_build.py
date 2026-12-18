@@ -13,7 +13,8 @@ def test_counts_match_sources():
     c = DESK["counts"]
     assert c["foia"] == 1013
     assert c["contracts"] == 622
-    assert c["records"] == c["foia"] + c["contracts"]
+    assert c["alberta"] == 536
+    assert c["records"] == c["foia"] + c["contracts"] + c["alberta"]
     assert c["schedule_items"] == 322
 
 
@@ -70,3 +71,21 @@ def test_sentence_case_keeps_acronyms_and_drops_tags():
 def test_output_file_matches_build():
     built = json.loads(b.OUT.read_text())
     assert built["counts"] == json.loads(json.dumps(DESK["counts"]))
+
+
+def test_alberta_amendments_are_filed_with_their_contract():
+    ab = [r for r in DESK["records"] if r["series"] == "ab-contract"]
+    assert not any(r["id"].lower().endswith("(a)") for r in ab)
+    assert sum(r["amendments"] for r in ab) == DESK["counts"]["alberta_amendments"] > 0
+
+
+def test_alberta_rule_is_ten_years_after_expiry():
+    r = next(r for r in DESK["records"] if r["series"] == "ab-contract")
+    ev = date.fromisoformat(r["event_date"])
+    assert r["rule"] == "ARDA 0685"
+    assert date.fromisoformat(r["eligible_date"]) == ev.replace(year=ev.year + 10)
+
+
+def test_alberta_files_carry_no_vendor_names():
+    header = (b.RAW / "ab-environment-parks-solesource.csv").read_text().splitlines()[0]
+    assert "vendor" not in header.lower()

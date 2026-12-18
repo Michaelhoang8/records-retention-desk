@@ -5,7 +5,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = iso => new Date(iso + "T12:00:00").toLocaleDateString("en-CA", { day: "numeric", month: "short", year: "numeric" });
 const money = n => n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
-const KIND = { foia: "Information request", contract: "Contract" };
+const KIND = { foia: "U.S. information request", contract: "U.S. contract", "ab-contract": "Alberta contract" };
 const STATUS = { active: "In use", retain: "Keeping", eligible: "Ready to destroy", hold: "On legal hold", destroyed: "Destroyed" };
 
 /* ---------- saved desk state (this browser only) ---------- */
@@ -34,7 +34,7 @@ const boxes = [...new Set(R.map(r => r.box))].sort();
 const inBox = new Map(boxes.map(b => [b, R.filter(r => r.box === b).sort((a, b2) => a.event_date.localeCompare(b2.event_date))]));
 
 function shelfLabel(list) {
-  const kind = list[0].startsWith("CON") ? "contracts ending" : "requests closed";
+  const kind = list[0].startsWith("CON") ? "U.S. contracts ending" : list[0].startsWith("ABC") ? "Alberta contracts expiring" : "U.S. requests closed";
   const yrs = list.map(b => b.split("-")[1]);
   const a = yrs[0], z = yrs[yrs.length - 1];
   return `${kind} ${a === z ? a : a + "–" + z}`;
@@ -42,9 +42,9 @@ function shelfLabel(list) {
 
 function drawShelves() {
   const el = $("#shelves");
-  const con = boxes.filter(b => b.startsWith("CON")), foi = boxes.filter(b => b.startsWith("FOI"));
+  const groupsOf = p => boxes.filter(b => b.startsWith(p));
   const rows = [];
-  for (const group of [con, foi]) for (let i = 0; i < group.length; i += 10) rows.push(group.slice(i, i + 10));
+  for (const group of [groupsOf("CON"), groupsOf("FOI"), groupsOf("ABC")]) for (let i = 0; i < group.length; i += 10) rows.push(group.slice(i, i + 10));
   let n = 0;
   el.innerHTML = rows.map((row, si) => `
     <div class="shelf-wrap" role="listitem">
@@ -96,7 +96,7 @@ function filtered() {
 }
 function row(r) {
   const st = status(r);
-  const what = `${esc(r.title)}<span class="party">${r.series === "contract" ? esc(r.party) + ", " + money(r.amount) : esc(r.outcome)}</span>`;
+  const what = `${esc(r.title)}<span class="party">${r.series === "foia" ? esc(r.outcome) : esc(r.party) + ", " + money(r.amount)}</span>`;
   return `<tr data-id="${esc(r.id)}"><td class="mono">${esc(r.id)}</td><td>${what}</td><td>${fmt(r.event_date)}</td><td>${fmt(r.eligible_date)}</td><td class="mono">${r.box}</td><td><span class="status ${st}">${STATUS[st]}</span></td></tr>`;
 }
 function renderFind() {
@@ -125,7 +125,7 @@ function renderReview() {
   for (const id of [...picked]) if (!due.some(r => r.id === id)) picked.delete(id);
   $("#review-table tbody").innerHTML = due.slice(0, 400).map(r => `<tr data-id="${esc(r.id)}">
     <td><input type="checkbox" class="pick" aria-label="Select ${esc(r.id)}" ${picked.has(r.id) ? "checked" : ""}></td>
-    <td class="mono">${esc(r.id)}</td><td>${esc(r.title)}<span class="party">${r.series === "contract" ? esc(r.party) : esc(r.outcome)}</span></td>
+    <td class="mono">${esc(r.id)}</td><td>${esc(r.title)}<span class="party">${r.series === "foia" ? esc(r.outcome) : esc(r.party)}</span></td>
     <td class="mono">${r.rule}</td><td>${fmt(r.eligible_date)}</td><td class="mono">${r.box}</td></tr>`).join("");
   $("#review-empty").hidden = due.length > 0;
   $("#sel-all").checked = due.length > 0 && due.slice(0, 400).every(r => picked.has(r.id));
@@ -150,7 +150,7 @@ function showCert(recs, done, meta = {}) {
     <h2>${done ? "Certificate " + no : recs.length.toLocaleString() + " files will be destroyed"}</h2>
     <dl class="cert-meta">
       <dt>Date</dt><dd>${fmt(meta.date || asOf)}</dd>
-      <dt>Files</dt><dd>${recs.length.toLocaleString()} (${recs.filter(r => r.series === "foia").length} information requests, ${recs.filter(r => r.series === "contract").length} contracts)</dd>
+      <dt>Files</dt><dd>${recs.length.toLocaleString()} (${recs.filter(r => r.series === "foia").length} information requests, ${recs.filter(r => r.series === "contract").length} U.S. contracts, ${recs.filter(r => r.series === "ab-contract").length} Alberta contracts)</dd>
       <dt>From boxes</dt><dd class="mono">${boxesHit.join(", ")}</dd>
       ${rules.map(g => `<dt>Under</dt><dd>${g.item}, ${esc(g.title)}. Authority <span class="mono">${esc(g.authority)}</span></dd>`).join("")}
       <dt>Reviewed by</dt><dd>${esc(who)}</dd>
@@ -208,7 +208,7 @@ function openFile(id) {
     <p>${esc(r.title)}</p>
     <span class="status ${st}">${STATUS[st]}</span>
     <dl>
-      ${r.series === "contract" ? `<dt>Vendor</dt><dd>${esc(r.party)}</dd><dt>Value</dt><dd>${money(r.amount)}</dd><dt>Bought through</dt><dd>${esc(r.office)}</dd><dt>Runs</dt><dd>${fmt(r.start_date)} to ${fmt(r.event_date)}</dd>`
+      ${r.series === "ab-contract" ? `<dt>Department</dt><dd>${esc(r.party)}</dd><dt>Value</dt><dd>${money(r.amount)} CAD${r.amendments ? `, including ${r.amendments} amendment${r.amendments > 1 ? "s" : ""}` : ""}</dd><dt>Runs</dt><dd>${r.start_date ? fmt(r.start_date) : "unknown"} to ${fmt(r.event_date)}</dd><dt>Sole-source reason</dt><dd>Code ${esc(r.office)} under Alberta's sole-source rules</dd>` : r.series === "contract" ? `<dt>Vendor</dt><dd>${esc(r.party)}</dd><dt>Value</dt><dd>${money(r.amount)}</dd><dt>Bought through</dt><dd>${esc(r.office)}</dd><dt>Runs</dt><dd>${fmt(r.start_date)} to ${fmt(r.event_date)}</dd>`
         : `<dt>Opened</dt><dd>${r.opened_year ?? "unknown"}</dd><dt>Closed</dt><dd>${fmt(r.event_date)}</dd><dt>Outcome</dt><dd>${esc(r.outcome)}</dd>`}
       <dt>Box</dt><dd class="mono">${r.box}</dd>
       <dt>Rule</dt><dd>${rule.item}: ${esc(rule.title)}</dd>
@@ -234,7 +234,7 @@ function openFile(id) {
 function openBox(b) {
   const recs = inBox.get(b);
   openDrawer(`<p class="d-kind">Box</p><h2 id="d-title" class="mono">${b}</h2>
-    <p>${recs.length} ${recs[0].series === "foia" ? "information request files closed" : "contract files ending"} in ${b.split("-")[1]}.</p>
+    <p>${recs.length} ${recs[0].series === "foia" ? "U.S. information request files closed" : recs[0].series === "ab-contract" ? "Alberta contract files expiring" : "U.S. contract files ending"} in ${b.split("-")[1]}.</p>
     <ul class="box-list">${recs.map(r => { const st = status(r); return `<li data-id="${esc(r.id)}"><span><span class="mono">${esc(r.id)}</span> ${esc(r.title)}</span><span class="status ${st}">${STATUS[st]}</span></li>`; }).join("")}</ul>`);
   $("#d-body .box-list").addEventListener("click", e => { const li = e.target.closest("li[data-id]"); if (li) openFile(li.dataset.id); });
 }
@@ -242,7 +242,7 @@ function openBox(b) {
 /* ---------- rules, checks, log ---------- */
 function renderRules() {
   $("#rule-cards").innerHTML = Object.values(desk.rules).map(g => `<article class="rule-card">
-    <span class="mono">${g.item}</span><h4>${esc(g.title)}</h4><p>${esc(g.applied)}</p>
+    <span class="mono">${g.item}</span> <span class="party" style="display:inline">${esc(g.jurisdiction)}</span><h4>${esc(g.title)}</h4><p>${esc(g.applied)}</p>
     <dl><dt>Applies to</dt><dd>${R.filter(r => r.rule === g.item).length.toLocaleString()} files here</dd><dt>Kept as</dt><dd>${esc(g.disposition)}</dd><dt>Authority</dt><dd class="mono">${esc(g.authority)}</dd></dl></article>`).join("");
   $("#plan-n").textContent = desk.counts.schedule_items;
   const used = new Set(Object.keys(desk.rules));
@@ -261,7 +261,7 @@ function renderRules() {
 }
 function renderChecks() {
   const c = desk.counts;
-  $("#stats").innerHTML = [[c.records, "files filed"], [c.foia, "information requests"], [c.contracts, "contracts"], [c.boxes, "boxes"], [desk.issues.length, "rows flagged"]]
+  $("#stats").innerHTML = [[c.records, "files filed"], [c.foia, "information requests"], [c.contracts, "U.S. contracts"], [c.alberta, "Alberta contracts"], [c.boxes, "boxes"], [desk.issues.length, "rows flagged"]]
     .map(([n, l]) => `<div class="stat"><b>${n.toLocaleString()}</b><span>${l}</span></div>`).join("");
   $("#issues").innerHTML = desk.issues.map(i => `<tr><td>${esc(i.source)}</td><td class="mono">${esc(i.record)}</td><td>${esc(i.issue)}</td></tr>`).join("");
   const max = c.foia_outcomes[0][1];
