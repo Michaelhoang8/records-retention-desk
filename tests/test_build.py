@@ -1,0 +1,72 @@
+import json
+import sys
+from datetime import date
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import build_desk as b  # noqa: E402
+
+DESK = b.build()
+
+
+def test_counts_match_sources():
+    c = DESK["counts"]
+    assert c["foia"] == 1013
+    assert c["contracts"] == 622
+    assert c["records"] == c["foia"] + c["contracts"]
+    assert c["schedule_items"] == 322
+
+
+def test_ids_are_unique():
+    ids = [r["id"] for r in DESK["records"]]
+    assert len(ids) == len(set(ids))
+
+
+def test_foia_rule_is_six_years_after_closing():
+    r = next(r for r in DESK["records"] if r["series"] == "foia")
+    assert r["rule"] == "GRS 4.2.020"
+    ev = date.fromisoformat(r["event_date"])
+    assert date.fromisoformat(r["eligible_date"]) == ev.replace(year=ev.year + 6)
+
+
+def test_contract_rule_uses_performance_end():
+    r = next(r for r in DESK["records"] if r["series"] == "contract")
+    assert r["rule"] == "GRS 1.1.010"
+    ev = date.fromisoformat(r["event_date"])
+    assert date.fromisoformat(r["eligible_date"]) == ev.replace(year=ev.year + 6)
+
+
+def test_leap_day_rolls_to_feb_28():
+    assert b.add_years(date(2024, 2, 29), 6) == date(2030, 2, 28)
+
+
+def test_rules_come_from_the_schedule():
+    grs = {g["item"]: g for g in b.load_grs(b.RAW / "grs.csv")}
+    assert grs["GRS 1.1.010"]["years"] == "6"
+    assert grs["GRS 1.1.010"]["authority"] == "DAA-GRS-2013-0003-0001"
+    # The schedule itself flags 4.2.020 as not machine-implementable.
+    assert "not machine-implementable" in grs["GRS 4.2.020"]["comments"]
+
+
+def test_boxes_hold_at_most_forty_and_never_mix_series():
+    boxes = {}
+    for r in DESK["records"]:
+        boxes.setdefault(r["box"], []).append(r)
+    for name, recs in boxes.items():
+        assert len(recs) <= b.BOX_SIZE
+        assert len({r["series"] for r in recs}) == 1
+        assert len({r["event_date"][:4] for r in recs}) == 1
+
+
+def test_unreadable_rows_are_logged_not_dropped_silently():
+    assert any("unreadable closed date" in i["issue"] for i in DESK["issues"])
+
+
+def test_sentence_case_keeps_acronyms_and_drops_tags():
+    assert b.sentence("IGF::OT::IGF FOR OTHER FUNCTIONS TIGTA HQ COPIER") == "TIGTA HQ copier"
+    assert b.sentence("irs records") == "IRS records"
+
+
+def test_output_file_matches_build():
+    built = json.loads(b.OUT.read_text())
+    assert built["counts"] == json.loads(json.dumps(DESK["counts"]))

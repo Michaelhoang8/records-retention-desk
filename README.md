@@ -1,0 +1,70 @@
+# Records Retention Desk
+
+**A tool for keeping an office's files for exactly as long as the rules say, and then destroying them safely with a paper trail.**
+
+It files 1,635 real records from a U.S. federal inspector general's office (1,013 public information requests and 622 contracts) against the U.S. National Archives' official retention rules. It works out the day each file may legally be destroyed, lets you freeze files under a legal hold, and walks a reviewer through destroying what's due with a printable certificate.
+
+**[Open the live desk](https://michaelhoang8.github.io/records-retention-desk/)**
+
+![The records room: 50 boxes on six shelves, every file a coloured line](docs/media/hero.png)
+
+## What you can do with it
+
+- **See the whole records room at a glance.** Every box sits on a shelf, and every file is a thin line coloured by its status: still in use, being kept, ready to destroy, on legal hold, or destroyed.
+- **Move through time.** Drag the date dial, or press *Play the years*, and watch files come due as their retention periods run out.
+
+  ![The room aging from 2024 to 2033 as files come due](docs/media/room-over-time.gif)
+
+- **Find any file** by request number, vendor, subject or box. Each file opens a card showing the rule that applies to it, its legal authority, and a retention clock from the day it closed to the day it may be destroyed.
+
+  ![A file card with its retention clock](docs/media/file-card.png)
+
+- **Place and release legal holds.** A held file can't be destroyed, even after its time is up, until someone releases the hold with a reason on record.
+- **Run a destruction review.** The desk lists only files that are past their date and not on hold. You tick the ones you've checked, sign as reviewer, and confirm. It issues a numbered certificate of destruction naming each file, the boxes they came from and the rule they were destroyed under.
+
+  ![A certificate of records destruction](docs/media/certificate.png)
+
+- **Browse the full rulebook.** All 322 items of the National Archives General Records Schedule, searchable, with the two that govern this room highlighted.
+- **Download the inventory** as a spreadsheet (CSV) for whatever date you're looking at.
+- **Check the activity log** to see every hold, release and destruction made at the desk.
+
+## The records and the rules
+
+| What | Where it comes from |
+| --- | --- |
+| Retention rules | U.S. National Archives (NARA) General Records Schedule, machine-readable CSV, Transmittal 37: 322 items |
+| Information request files | Treasury Inspector General for Tax Administration (TIGTA) Freedom of Information Act logs, 2022 to 2024: 1,013 requests |
+| Contract files | USAspending.gov contract awards funded by TIGTA: 622 awards, 2014 to 2028 |
+
+All three are public U.S. government data. The logs carry no requester names.
+
+Two rules from the schedule apply here:
+
+- **GRS 4.2.020, access and disclosure request files.** Destroy 6 years after final agency action, or 3 years after a final court ruling, whichever is later. NARA's own CSV flags this item as *not machine-implementable*, so the desk applies the published wording: the clock starts on the closing date, and a case that goes to court is put on legal hold until the ruling.
+- **GRS 1.1.010, financial transaction records**, which covers contracts. Destroy 6 years after final action. The desk treats the end of a contract's performance period as final action, so contracts still running count as in use.
+
+Box numbers and shelf positions are the desk's own filing: files are grouped by kind and by the year their clock starts, 40 to a box.
+
+## Data checks
+
+Every source row is checked on the way in, and problems are kept in a visible list instead of being dropped:
+
+- 2 request rows with no closing date
+- 6 contracts with a zero or negative value (money taken back, not new spending)
+
+The *Data checks* tab also shows how the requests ended. Most were closed without records being released: 473 were not proper requests and 177 were referred to another agency.
+
+## How it's built
+
+- `scripts/build_desk.py` reads the raw files in `data/raw/`, cleans them, matches each record to its rule, computes the destruction dates, files records into boxes and writes `docs/data/desk.json`.
+- `docs/` is a static site (plain HTML, CSS and JavaScript, no framework) published with GitHub Pages. Holds, destructions and the activity log are saved in your browser, and *Reset the desk* clears them.
+- `tests/` checks the counts against the sources, the date arithmetic (including leap days), that the rules match the schedule, that no box mixes kinds or years, and that bad rows are logged.
+
+```bash
+pip install -r requirements.txt
+python scripts/build_desk.py   # rebuild docs/data/desk.json from data/raw
+python -m pytest -q            # run the checks
+python -m http.server -d docs  # open http://localhost:8000
+```
+
+Fonts: Bricolage Grotesque and IBM Plex, self-hosted under the SIL Open Font License.
