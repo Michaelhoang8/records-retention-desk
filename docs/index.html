@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Records Retention Desk</title>
-<meta name="description" content="Keep, find and safely destroy records on schedule: 2,602 real U.S. and Alberta government files, each under its own government's retention rules.">
+<meta name="description" content="Keep, find and safely destroy records on schedule: 2,599 real U.S. and Alberta government files, each under its own government's retention rules.">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="masthead">
   <div class="masthead-inner">
     <h1>Records Retention Desk</h1>
-    <p class="lede">Every office keeps files it has to hold for a set time and then destroy. This desk files <strong id="lede-count">2,602</strong> real records from a U.S. federal inspector general's office and the Government of Alberta, works out when each one may legally go under each government's own rules, and walks a reviewer through destroying them with a paper trail.</p>
+    <p class="lede">Every office keeps files it has to hold for a set time and then destroy. This desk files <strong id="lede-count">2,599</strong> real records from a U.S. federal inspector general's office and the Government of Alberta, works out when each one may legally go under each government's own rules, and walks a reviewer through destroying them with a paper trail.</p>
   </div>
 </header>
 
@@ -41,6 +41,7 @@
 
   <nav class="tabs" role="tablist" aria-label="Desk sections">
     <button role="tab" aria-selected="true" aria-controls="p-find" id="t-find">Find a file</button>
+    <button role="tab" aria-selected="false" aria-controls="p-intake" id="t-intake">File intake <span class="pill" id="intake-count">60</span></button>
     <button role="tab" aria-selected="false" aria-controls="p-review" id="t-review">Destruction review <span class="pill" id="review-count">0</span></button>
     <button role="tab" aria-selected="false" aria-controls="p-holds" id="t-holds">Legal holds <span class="pill" id="hold-count">0</span></button>
     <button role="tab" aria-selected="false" aria-controls="p-plan" id="t-plan">Retention rules</button>
@@ -52,7 +53,7 @@
     <div class="filters">
       <label class="field grow"><span>Search</span><input id="q" type="search" placeholder="Request number, vendor, subject, box…" autocomplete="off"></label>
       <label class="field"><span>Kind</span><select id="f-series"><option value="">All files</option><option value="foia">Information requests</option><option value="contract">U.S. contracts</option><option value="ab-contract">Alberta contracts</option><option value="ab-grant">Alberta grants</option></select></label>
-      <label class="field"><span>Status</span><select id="f-status"><option value="">Any status</option><option value="active">In use</option><option value="retain">Keeping</option><option value="eligible">Ready to destroy</option><option value="hold">On legal hold</option><option value="destroyed">Destroyed</option></select></label>
+      <label class="field"><span>Status</span><select id="f-status"><option value="">Any status</option><option value="intake">Awaiting entry</option><option value="active">In use</option><option value="retain">Keeping</option><option value="eligible">Ready to destroy</option><option value="hold">On legal hold</option><option value="destroyed">Destroyed</option></select></label>
       <button id="export" class="btn" type="button">Download list (CSV)</button>
     </div>
     <p class="result-line" id="result-line"></p>
@@ -63,6 +64,22 @@
       </table>
     </div>
     <button id="more" class="btn btn-quiet" type="button">Show more</button>
+  </section>
+
+  <section class="panel" role="tabpanel" id="p-intake" aria-labelledby="t-intake" hidden>
+    <div class="review-head">
+      <div>
+        <h3>File intake</h3>
+        <p>Sixty real records have arrived on paper. Key each one in from its document. Every field is checked as you type, and a second person keys it again before it's filed, so typing slips are caught before they reach the shelves.</p>
+      </div>
+      <label class="field"><span>Keying as</span><input id="ikeyer" type="text" placeholder="Your name" autocomplete="name"></label>
+    </div>
+    <div class="stats istats" id="istats"></div>
+    <div class="intake-grid">
+      <nav class="iq" id="iq" aria-label="Document stack"></nav>
+      <div class="idoc" id="idoc" aria-label="Source document"></div>
+      <div class="iform" id="iform"></div>
+    </div>
   </section>
 
   <section class="panel" role="tabpanel" id="p-review" aria-labelledby="t-review" hidden>

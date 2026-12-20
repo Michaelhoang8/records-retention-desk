@@ -6,11 +6,12 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const fmt = iso => new Date(iso + "T12:00:00").toLocaleDateString("en-CA", { day: "numeric", month: "short", year: "numeric" });
 const money = n => n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const KIND = { foia: "U.S. information request", contract: "U.S. contract", "ab-contract": "Alberta contract", "ab-grant": "Alberta grant" };
-const STATUS = { active: "In use", retain: "Keeping", eligible: "Ready to destroy", hold: "On legal hold", destroyed: "Destroyed" };
+const STATUS = { intake: "Awaiting entry", active: "In use", retain: "Keeping", eligible: "Ready to destroy", hold: "On legal hold", destroyed: "Destroyed" };
 
 /* ---------- saved desk state (this browser only) ---------- */
 const KEY = "records-retention-desk:v1";
-let state = { holds: {}, destroyed: {}, log: [], certs: 0 };
+const fresh = () => ({ holds: {}, destroyed: {}, log: [], certs: 0, keyed: {}, filed: {}, istats: null });
+let state = fresh();
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) state = { ...state, ...s }; } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
 const log = text => { state.log.unshift({ at: new Date().toISOString(), text }); save(); };
@@ -22,6 +23,7 @@ const dateAt = i => { const d = new Date(START); d.setUTCMonth(d.getUTCMonth() +
 let asOf = desk.as_of;
 
 function status(r, on = asOf) {
+  if (r.backlog && !state.filed?.[r.id]) return "intake";
   if (state.destroyed[r.id]) return "destroyed";
   if (state.holds[r.id]) return "hold";
   if (r.event_date > on) return "active";
@@ -62,7 +64,7 @@ function drawShelves() {
 
 const spineEls = () => document.querySelectorAll(".spine");
 function paint() {
-  const counts = { active: 0, retain: 0, eligible: 0, hold: 0, destroyed: 0 };
+  const counts = { intake: 0, active: 0, retain: 0, eligible: 0, hold: 0, destroyed: 0 };
   spineEls().forEach(s => { const st = status(byId.get(s.dataset.id)); counts[st]++; s.className = "spine " + st; });
   document.querySelectorAll(".box").forEach(b => b.classList.toggle("held", inBox.get(b.dataset.box).some(r => state.holds[r.id])));
   $("#legend").innerHTML = Object.entries(STATUS).map(([k, v]) => `<li><span class="sw ${k}"></span>${v} <b>${counts[k].toLocaleString()}</b></li>`).join("");
@@ -207,6 +209,7 @@ function openFile(id) {
     <h2 id="d-title" class="mono">${esc(r.id)}</h2>
     <p>${esc(r.title)}</p>
     <span class="status ${st}">${STATUS[st]}</span>
+    ${window.intakeNote?.(id) ?? ""}
     <dl>
       ${r.series === "ab-grant" ? `<dt>Ministry</dt><dd>${esc(r.party)}</dd><dt>Program</dt><dd>${esc(r.title)}</dd><dt>Paid</dt><dd>${money(r.amount)} CAD in ${r.payments} payment${r.payments > 1 ? "s" : ""}, ${fmt(r.start_date)} to ${fmt(r.last_payment)}</dd><dt>Funded from</dt><dd>${esc(r.office)}</dd><dt>Recipient</dt><dd>Withheld at this desk</dd>` : r.series === "ab-contract" ? `<dt>Department</dt><dd>${esc(r.party)}</dd><dt>Value</dt><dd>${money(r.amount)} CAD${r.amendments ? `, including ${r.amendments} amendment${r.amendments > 1 ? "s" : ""}` : ""}</dd><dt>Runs</dt><dd>${r.start_date ? fmt(r.start_date) : "unknown"} to ${fmt(r.event_date)}</dd><dt>Sole-source reason</dt><dd>Code ${esc(r.office)} under Alberta's sole-source rules</dd>` : r.series === "contract" ? `<dt>Vendor</dt><dd>${esc(r.party)}</dd><dt>Value</dt><dd>${money(r.amount)}</dd><dt>Bought through</dt><dd>${esc(r.office)}</dd><dt>Runs</dt><dd>${fmt(r.start_date)} to ${fmt(r.event_date)}</dd>`
         : `<dt>Opened</dt><dd>${r.opened_year ?? "unknown"}</dd><dt>Closed</dt><dd>${fmt(r.event_date)}</dd><dt>Outcome</dt><dd>${esc(r.outcome)}</dd>`}
@@ -271,7 +274,8 @@ function renderLog() {
   $("#log-empty").hidden = state.log.length > 0;
   $("#log").innerHTML = state.log.map(l => `<li><time>${new Date(l.at).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })}</time><span>${esc(l.text)}</span></li>`).join("");
 }
-$("#reset").addEventListener("click", () => { state = { holds: {}, destroyed: {}, log: [], certs: 0 }; save(); paint(); });
+const resetHooks = [];
+$("#reset").addEventListener("click", () => { state = fresh(); save(); paint(); resetHooks.forEach(f => f()); });
 
 /* ---------- tabs ---------- */
 const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -281,3 +285,11 @@ tabs.forEach(t => t.addEventListener("click", () => {
 
 $("#lede-count").textContent = R.length.toLocaleString();
 drawShelves(); renderRules(); renderChecks(); paint();
+
+const { initIntake } = await import("./intake.js");
+initIntake({
+  desk, R, byId, esc, fmt, KIND,
+  state: () => state, save, log, paint,
+  asOf: () => asOf,
+  onReset: f => resetHooks.push(f),
+});

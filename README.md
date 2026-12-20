@@ -2,7 +2,7 @@
 
 **A tool for keeping an office's files for exactly as long as the rules say, and then destroying them safely with a paper trail.**
 
-It files 2,602 real government records, each under its own government's retention rules: 1,013 public information requests and 622 contracts from a U.S. federal inspector general's office under the U.S. National Archives schedule, and 536 contracts and 431 grant files from the Government of Alberta under Alberta's records disposition authority. It works out the day each file may legally be destroyed, lets you freeze files under a legal hold, and walks a reviewer through destroying what's due with a printable certificate.
+It files 2,599 real government records, each under its own government's retention rules: 1,013 public information requests and 622 contracts from a U.S. federal inspector general's office under the U.S. National Archives schedule, and 533 contracts and 431 grant files from the Government of Alberta under Alberta's records disposition authority. It works out the day each file may legally be destroyed, lets you freeze files under a legal hold, and walks a reviewer through destroying what's due with a printable certificate.
 
 **[Open the live desk](https://michaelhoang8.github.io/records-retention-desk/)**
 
@@ -23,6 +23,19 @@ It files 2,602 real government records, each under its own government's retentio
 
   ![An Alberta grant file under ARDA item 0715](docs/media/grant-card.png)
 
+- **Key in records from paper.** Sixty real records arrive as source documents at *File intake* and stay off the shelves until someone keys them in:
+  - **Checked as you type.** Every field is validated on each keystroke: dates must be real and written YYYY-MM-DD (the documents show them as 12/13/2024, the way the sources print them), amounts must be positive, record numbers must fit the issuing government's format, a request can't close in the future, and a grant's last payment must fall inside its fiscal year.
+  - **Duplicates caught.** A number already on file is refused, and a near-match such as `800885` against `80088508` gets a warning. Amendment numbers like `20AEM842(a)` are refused, with a note to file them under the original contract.
+  - **Suspect values confirmed.** Impossible-looking dates, like an end date in 2424, can be saved only after the keyer confirms they match the document, and they're flagged for correction.
+  - **A live preview** shows the rule, box and destruction date the record will get before it's saved.
+  - **Second-person check.** A second person keys the same document again without seeing the first entry. Fields that don't match are shown side by side and resolved against the document before the record is filed. Verifying your own keying draws a warning.
+  - **A scoreboard** tracks keystrokes per hour, time per document, first-pass accuracy against the original document, mistakes caught by verification and mistakes that slipped through.
+  - Enter moves to the next field and saves on the last one, so a document can be keyed without touching the mouse.
+
+  ![Keying a request slip: the date is rejected until it's in YYYY-MM-DD](docs/media/keying.gif)
+
+  ![Verification catching a mismatched date before filing](docs/media/verify.png)
+
 - **Place and release legal holds.** A held file can't be destroyed, even after its time is up, until someone releases the hold with a reason on record.
 - **Run a destruction review.** The desk lists only files that are past their date and not on hold. You tick the ones you've checked, sign as reviewer, and confirm. It issues a numbered certificate of destruction naming each file, the boxes they came from and the rule they were destroyed under.
 
@@ -40,7 +53,7 @@ It files 2,602 real government records, each under its own government's retentio
 | Information request files | Treasury Inspector General for Tax Administration (TIGTA) Freedom of Information Act logs, 2022 to 2024: 1,013 requests |
 | U.S. contract files | USAspending.gov contract awards funded by TIGTA: 622 awards, 2014 to 2028 |
 | Alberta retention rules | Government of Alberta Administrative Records Disposition Authority (ARDA), schedule 1986/050, items 0685 (contracts) and 0715 (grants) |
-| Alberta contract files | Government of Alberta sole-source service contracts, Environment and Parks: 536 contracts plus 90 amendments, from 2015 |
+| Alberta contract files | Government of Alberta sole-source service contracts, Environment and Parks: 533 contracts plus 98 amendments, from 2015 |
 | Alberta grant files | Government of Alberta grant payments disclosure, Environment ministry, fiscal years 2019-20 and 2022-23: 431 grant files built from the individual payments |
 
 The U.S. data is public domain; the Alberta data is under the Open Government Licence – Alberta. The request logs carry no requester names, and vendor and recipient names were left out of the Alberta files because some are private individuals.
@@ -62,15 +75,18 @@ Every source row is checked on the way in, and problems are kept in a visible li
 - 2 request rows with no closing date
 - 6 U.S. contracts with a zero or negative value (money taken back, not new spending)
 - 13 Alberta contract numbers listed twice (amounts combined)
-- 2 Alberta contracts with impossible end dates (2050 and 2424), kept as published and flagged for correction
+- 8 Alberta amendments written as `20AEM838a` instead of `20AEM838(a)`; they're recognised as amendments, and 3 of them join an original contract already on file
+- 5 Alberta grant files whose payments net to zero or less (payments reversed)
+- 3 Alberta contracts with impossible end dates (two on 1 Jan 2050, one on 31 Mar 2424), kept as published and flagged for correction. Two of them, `800885` and `80088508`, look like the same contract entered twice
+- The 2022-23 grant file writes dates as M/D/YYYY while earlier years use YYYY-MM-DD; they are converted on the way in
 
 The *Data checks* tab also shows how the requests ended. Most were closed without records being released: 473 were not proper requests and 177 were referred to another agency.
 
 ## How it's built
 
 - `scripts/build_desk.py` reads the raw files in `data/raw/`, cleans them, matches each record to its rule, computes the destruction dates, files records into boxes and writes `docs/data/desk.json`.
-- `docs/` is a static site (plain HTML, CSS and JavaScript, no framework) published with GitHub Pages. Holds, destructions and the activity log are saved in your browser, and *Reset the desk* clears them.
-- `tests/` checks the counts against the sources, the date arithmetic (including leap days), that the rules match the schedule, that no box mixes kinds or years, and that bad rows are logged.
+- `docs/` is a static site (plain HTML, CSS and JavaScript, no framework) published with GitHub Pages. `docs/intake.js` is the keying screen. Holds, destructions, keyed records and the activity log are saved in your browser, and *Reset the desk* clears them.
+- `tests/` checks the counts against the sources, the date arithmetic (including leap days), that the rules match the schedule, that no box mixes kinds or years, that bad rows are logged, and that the intake backlog is the fixed set of 60 records including the three impossible dates.
 
 ```bash
 pip install -r requirements.txt

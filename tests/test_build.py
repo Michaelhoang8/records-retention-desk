@@ -13,7 +13,7 @@ def test_counts_match_sources():
     c = DESK["counts"]
     assert c["foia"] == 1013
     assert c["contracts"] == 622
-    assert c["alberta"] == 536
+    assert c["alberta"] == 533
     assert c["grants"] == 431
     assert c["records"] == c["foia"] + c["contracts"] + c["alberta"] + c["grants"]
     assert c["schedule_items"] == 322
@@ -105,3 +105,17 @@ def test_grants_carry_no_recipient_names_and_no_landowner_compensation():
     text = (b.RAW / "ab-env-grants.csv").read_text()
     assert "recipient" not in text.splitlines()[0].lower()
     assert "SURFACE RIGHTS" not in text
+
+
+def test_backlog_is_sixty_real_records_including_the_bad_dates():
+    back = [r for r in DESK["records"] if r.get("backlog")]
+    assert len(back) == DESK["counts"]["backlog"] == 60
+    assert {r["series"] for r in back} == {"foia", "contract", "ab-contract", "ab-grant"}
+    assert sum(1 for r in back if r["event_date"] > "2040-12-31") == 3
+    assert all(r["box"] for r in back)
+
+
+def test_grant_dates_are_normalised_to_iso():
+    for r in DESK["records"]:
+        if r["series"] == "ab-grant":
+            assert date.fromisoformat(r["start_date"]) <= date.fromisoformat(r["last_payment"])

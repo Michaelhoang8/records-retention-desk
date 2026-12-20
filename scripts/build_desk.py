@@ -9,6 +9,8 @@ Inputs (data/raw):
                            (vendor names and addresses removed: some vendors are private individuals)
   ab-env-grants.csv        Government of Alberta grant payments disclosure, Environment ministry, fiscal years
                            2019-20 and 2022-23, grouped into one grant file per recipient, program and year.
+                           Payment dates were parsed to YYYY-MM-DD before grouping (2022-23 publishes M/D/YYYY);
+                           date_format records the format each year was published in.
                            Recipient names removed. Surface-rights landowner compensation is excluded: it is
                            program (mandate) money, which ARDA says must follow the program's own schedule.
 
@@ -167,6 +169,11 @@ def load_alberta(path: Path, issues: list[dict]) -> list[dict]:
         for c in csv.DictReader(f):
             raw = clean(c["contractNumber"])
             base = clean(re.sub(r"\(a\)\s*$", "", raw, flags=re.I))
+            if base == raw and re.search(r"\da$", raw):
+                # Some amendments are written "20AEM838a" instead of "20AEM838(a)".
+                base = raw[:-1]
+                issues.append({"source": path.name, "record": raw,
+                               "issue": f"amendment written as {raw} instead of {base}(a); filed with {base}"})
             start = parse_us_date(c["startDate"].split(" ")[0])
             end = parse_us_date(c["endDate"].split(" ")[0])
             if not base or end is None:
@@ -202,19 +209,30 @@ def load_grants(path: Path, issues: list[dict]) -> list[dict]:
     """Alberta grant files. ARDA counts financial records by fiscal year (April 1 to March 31), so the clock
     starts when the fiscal year of the last payment closes."""
     out = []
+    mixed_formats: set[str] = set()
     with path.open(encoding="utf-8", newline="") as f:
         for g in csv.DictReader(f):
             fy_end = int(g["fiscal_year"][:4]) + 1
             amt = float(g["amount"] or 0)
             if amt <= 0:
                 issues.append({"source": path.name, "record": g["grant_file"], "issue": "grant total is zero or negative (payments reversed)"})
+            first, last = parse_us_date(g["first_payment"]), parse_us_date(g["last_payment"])
+            if first is None or last is None:
+                issues.append({"source": path.name, "record": g["grant_file"], "issue": "unreadable payment date"})
+                continue
+            if g.get("date_format", "YYYY-MM-DD") != "YYYY-MM-DD":
+                mixed_formats.add(g["fiscal_year"])
             out.append({
                 "id": g["grant_file"], "series": "ab-grant", "title": sentence(g["program"]) or "(no program)",
                 "party": re.sub(r"\bAnd\b", "and", clean(g["ministry"]).title()), "amount": round(amt, 2), "payments": int(g["payments"]),
                 "office": "Lottery fund" if g["lottery"].upper() == "TRUE" else "General revenue",
-                "start_date": g["first_payment"], "last_payment": g["last_payment"],
+                "start_date": first.isoformat(), "last_payment": last.isoformat(),
+                "date_format": g.get("date_format", "YYYY-MM-DD"),
                 "event_date": f"{fy_end}-03-31", "event_label": "Fiscal year closes", "source": path.name,
             })
+    for fy in sorted(mixed_formats):
+        issues.append({"source": path.name, "record": f"fiscal year {fy}",
+                       "issue": "payment dates published as M/D/YYYY while other years use YYYY-MM-DD; converted"})
     return out
 
 
@@ -247,6 +265,26 @@ def assign_boxes(records: list[dict]) -> None:
             r["box"] = f"{prefix}-{year}-{i // BOX_SIZE + 1:02d}"
 
 
+def mark_backlog(records: list[dict]) -> None:
+    """Pick the paper backlog: real records that arrive as documents and must be keyed in before filing.
+
+    The pick is fixed so the tests can check it: the latest-closed request files, the newest contracts of
+    each government, the latest grant files, and the three Alberta contracts whose published end dates are
+    impossible (so the intake checks get a real test)."""
+    def take(series, n, key, extra=lambda r: True):
+        pool = sorted((r for r in records if r["series"] == series and extra(r)), key=key, reverse=True)
+        return pool[:n]
+    picks = (
+        take("foia", 30, lambda r: (r["event_date"], r["id"]))
+        + take("contract", 10, lambda r: (r.get("start_date") or "", r["id"]), lambda r: r["event_date"] <= "2026-12-18")
+        + [r for r in records if r["series"] == "ab-contract" and r["event_date"] > "2040-12-31"]
+        + take("ab-contract", 7, lambda r: (r["event_date"], r["id"]), lambda r: r["amendments"] > 0 and r["event_date"] <= "2040-12-31")
+        + take("ab-grant", 10, lambda r: r["id"])
+    )
+    for r in picks:
+        r["backlog"] = True
+
+
 def build(as_of: str = "2026-12-18") -> dict:
     issues: list[dict] = []
     grs = load_grs(RAW / "grs.csv")
@@ -257,6 +295,7 @@ def build(as_of: str = "2026-12-18") -> dict:
     grants = load_grants(RAW / "ab-env-grants.csv", issues)
     records = [assign_retention(r) for r in foia + contracts + alberta + grants]
     assign_boxes(records)
+    mark_backlog(records)
     records.sort(key=lambda r: (r["eligible_date"], r["id"]))
 
     rules = {}
@@ -317,6 +356,7 @@ def build(as_of: str = "2026-12-18") -> dict:
             "grants": len(grants),
             "alberta_amendments": sum(r["amendments"] for r in alberta),
             "boxes": len({r["box"] for r in records}),
+            "backlog": sum(1 for r in records if r.get("backlog")),
             "schedule_items": len(grs),
             "foia_outcomes": Counter(r["outcome"] for r in foia).most_common(),
         },
