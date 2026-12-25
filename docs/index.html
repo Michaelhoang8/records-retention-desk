@@ -5,13 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Records Retention Desk</title>
 <meta name="description" content="Keep, find and safely destroy records on schedule: 2,599 real U.S. and Alberta government files, each under its own government's retention rules.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23fff' stroke='%2317171f' stroke-width='3' d='M4 12h24v17H4z'/><path fill='%23ff5b4a' stroke='%2317171f' stroke-width='3' d='M2 5h28v7H2z'/></svg>">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="masthead">
+  <svg viewBox="0 0 560 520" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><g stroke="#17171f" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><path fill="#fff" d="M250 250h230v170H250z"/><path fill="#ffdc4a" d="M232 196h266v54H232z"/><path fill="none" d="M330 300h70"/><path fill="none" stroke-width="13" stroke="#4c6fff" d="M60 90l26-26 26 26 26-26 26 26 26-26 26 26"/><path fill="none" stroke-width="13" stroke="#17171f" d="M60 420c20-30 40-30 60 0s40 30 60 0"/><circle cx="470" cy="100" r="44" fill="#4fd6b8"/><path fill="#ff5b4a" d="M330 60l52 84h-104z"/></g><g fill="#17171f"><circle cx="60" cy="230" r="7"/><circle cx="90" cy="260" r="7"/><circle cx="120" cy="230" r="7"/><circle cx="90" cy="200" r="7"/><circle cx="150" cy="260" r="7"/><circle cx="150" cy="200" r="7"/></g></svg>
   <div class="masthead-inner">
     <h1>Records Retention Desk</h1>
-    <p class="lede">Every office keeps files it has to hold for a set time and then destroy. This desk files <strong id="lede-count">2,599</strong> real records from a U.S. federal inspector general's office and the Government of Alberta, works out when each one may legally go under each government's own rules, and walks a reviewer through destroying them with a paper trail.</p>
+    <p class="lede">Every office has files it must keep for years and then get rid of. These are <strong id="lede-count">2,599</strong> real ones. It works out the day each one can go, stops you when it can't, and gives you a certificate when it's done.</p>
+    <a class="try" href="boxes.html">One file keeps the whole box</a>
   </div>
 </header>
 
@@ -19,11 +22,11 @@
   <section class="room" aria-labelledby="room-title">
     <div class="room-head">
       <h2 id="room-title">The records room</h2>
-      <p class="room-note">Each box holds up to 40 files. Each thin line is one file, coloured by where it stands on the date below. Pick a box to open it.</p>
+      <p class="room-note">Each thin line is one file, and a box holds 40. Pull the date along and watch them come due. Pick a box to open it.</p>
     </div>
 
     <div class="dial">
-      <label for="asof" class="dial-label">Room as of</label>
+      <label for="asof" class="dial-label">It’s now</label>
       <output id="asof-out" class="dial-date" for="asof">18 Dec 2026</output>
       <input id="asof" type="range" min="0" max="179" step="1" value="35" aria-describedby="dial-hint">
       <div class="dial-ticks" aria-hidden="true"><span>2024</span><span>2027</span><span>2030</span><span>2033</span><span>2036</span><span>2038</span></div>
@@ -41,19 +44,19 @@
 
   <nav class="tabs" role="tablist" aria-label="Desk sections">
     <button role="tab" aria-selected="true" aria-controls="p-find" id="t-find">Find a file</button>
-    <button role="tab" aria-selected="false" aria-controls="p-intake" id="t-intake">File intake <span class="pill" id="intake-count">60</span></button>
-    <button role="tab" aria-selected="false" aria-controls="p-review" id="t-review">Destruction review <span class="pill" id="review-count">0</span></button>
+    <button role="tab" aria-selected="false" aria-controls="p-intake" id="t-intake">Type in new files <span class="pill" id="intake-count">60</span></button>
+    <button role="tab" aria-selected="false" aria-controls="p-review" id="t-review">Get rid of files <span class="pill" id="review-count">0</span></button>
     <button role="tab" aria-selected="false" aria-controls="p-holds" id="t-holds">Legal holds <span class="pill" id="hold-count">0</span></button>
-    <button role="tab" aria-selected="false" aria-controls="p-plan" id="t-plan">Retention rules</button>
-    <button role="tab" aria-selected="false" aria-controls="p-checks" id="t-checks">Data checks</button>
-    <button role="tab" aria-selected="false" aria-controls="p-log" id="t-log">Activity log</button>
+    <button role="tab" aria-selected="false" aria-controls="p-plan" id="t-plan">The rules</button>
+    <button role="tab" aria-selected="false" aria-controls="p-checks" id="t-checks">Mistakes I found</button>
+    <button role="tab" aria-selected="false" aria-controls="p-log" id="t-log">What’s happened</button>
   </nav>
 
   <section class="panel" role="tabpanel" id="p-find" aria-labelledby="t-find">
     <div class="filters">
       <label class="field grow"><span>Search</span><input id="q" type="search" placeholder="Request number, vendor, subject, box…" autocomplete="off"></label>
       <label class="field"><span>Kind</span><select id="f-series"><option value="">All files</option><option value="foia">Information requests</option><option value="contract">U.S. contracts</option><option value="ab-contract">Alberta contracts</option><option value="ab-grant">Alberta grants</option></select></label>
-      <label class="field"><span>Status</span><select id="f-status"><option value="">Any status</option><option value="intake">Awaiting entry</option><option value="active">In use</option><option value="retain">Keeping</option><option value="eligible">Ready to destroy</option><option value="hold">On legal hold</option><option value="destroyed">Destroyed</option></select></label>
+      <label class="field"><span>Status</span><select id="f-status"><option value="">Any status</option><option value="intake">Not typed in yet</option><option value="active">Still in use</option><option value="retain">Have to keep</option><option value="eligible">Can go</option><option value="hold">On hold</option><option value="destroyed">Destroyed</option></select></label>
       <button id="export" class="btn" type="button">Download list (CSV)</button>
     </div>
     <p class="result-line" id="result-line"></p>
@@ -69,7 +72,7 @@
   <section class="panel" role="tabpanel" id="p-intake" aria-labelledby="t-intake" hidden>
     <div class="review-head">
       <div>
-        <h3>File intake</h3>
+        <h3>Type in new files</h3>
         <p>Sixty real records have arrived on paper. Key each one in from its document. Every field is checked as you type, and a second person keys it again before it's filed, so typing slips are caught before they reach the shelves.</p>
       </div>
       <label class="field"><span>Keying as</span><input id="ikeyer" type="text" placeholder="Your name" autocomplete="name"></label>
@@ -131,7 +134,7 @@
 
   <section class="panel" role="tabpanel" id="p-log" aria-labelledby="t-log" hidden>
     <div class="review-head">
-      <div><h3>Activity log</h3><p>Every hold, release and destruction made at this desk, newest first. Kept in this browser.</p></div>
+      <div><h3>What’s happened</h3><p>Every hold, release and destruction made at this desk, newest first. Kept in this browser.</p></div>
       <button id="reset" class="btn btn-quiet" type="button">Reset the desk</button>
     </div>
     <ol class="log" id="log"></ol>

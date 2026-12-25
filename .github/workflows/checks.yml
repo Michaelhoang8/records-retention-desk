@@ -14,3 +14,9 @@ jobs:
           python scripts/build_desk.py
           git diff --exit-code docs/data/desk.json
       - run: python -m pytest -q
+      - run: node --test boxes/*.test.mjs
+      - name: Use it in a real browser
+        run: |
+          pip install -q playwright pillow && playwright install --with-deps chromium
+          python -m http.server 8000 -d docs > /dev/null 2>&1 & echo $! > /tmp/pid
+          sleep 1; python scripts/browser_check.py http://localhost:8000/; kill "$(cat /tmp/pid)"

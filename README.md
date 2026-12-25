@@ -1,28 +1,37 @@
 # Records Retention Desk
 
-**A tool for keeping an office's files for exactly as long as the rules say, and then destroying them safely with a paper trail.**
+<p align="center"><img src="docs/media/records.webp" alt="Shelves of coloured boxes. As the years go by, the files in them turn red when they can go. Then the same files boxed two ways: one room empties, the other stays full" width="100%"></p>
 
-It files 2,599 real government records, each under its own government's retention rules: 1,013 public information requests and 622 contracts from a U.S. federal inspector general's office under the U.S. National Archives schedule, and 533 contracts and 431 grant files from the Government of Alberta under Alberta's records disposition authority. It works out the day each file may legally be destroyed, lets you freeze files under a legal hold, and walks a reviewer through destroying what's due with a printable certificate.
+Every office has files it must keep for years and then get rid of. This works out the day each one can go, stops you when it
+can't, and gives you a certificate when it's done.
 
-**[Open the live desk](https://michaelhoang8.github.io/records-retention-desk/)**
+It's filled with 2,599 real government files: contracts, grants and information requests from a US inspector general's office
+and the Government of Alberta, each under its own government's rules.
 
-![The records room: 50 boxes on six shelves, every file a coloured line](docs/media/hero.png)
+**[Open the desk](https://michaelhoang8.github.io/records-retention-desk/)**
 
-## What you can do with it
+## One file keeps the whole box
 
-- **See the whole records room at a glance.** Every box sits on a shelf, and every file is a thin line coloured by its status: still in use, being kept, ready to destroy, on legal hold, or destroyed.
-- **Move through time.** Drag the date dial, or press *Play the years*, and watch files come due as their retention periods run out.
+You throw out boxes, not files, so a box has to stay until the very last thing in it can go. I took the same 2,596 files and
+boxed them five ways. **[Watch two rooms empty](https://michaelhoang8.github.io/records-retention-desk/boxes.html)**.
 
-  ![The room aging from 2024 to 2033 as files come due](docs/media/room-over-time.gif)
+| How you box them | How late a file goes, on average | Boxes left in January 2032 |
+| --- | --- | --- |
+| By the day they can go | 7 weeks | 6 of 65 |
+| By the day they finished | 1.6 years | 21 |
+| By their number | 1.8 years | 21 |
+| By the day they started | 3.3 years | 39 |
+| Whatever fits | 4.8 years | 64 |
 
-- **Find any file** by request number, vendor, subject or box. Each file opens a card showing the rule that applies to it, its legal authority, and a retention clock from the day it closed to the day it may be destroyed.
+The page also shows what happens when a court case puts a few files on hold, and it'll box your own list: paste in what each
+file is, when you finished with it and how long to keep it, and save the result as a spreadsheet.
 
-  ![A file card with its retention clock](docs/media/file-card.png)
+## What you can do at the desk
 
-  ![An Alberta contract under ARDA item 0685](docs/media/alberta-card.png)
-
-  ![An Alberta grant file under ARDA item 0715](docs/media/grant-card.png)
-
+- **See the whole room.** Every box is on a shelf and every file is a thin line, coloured by whether it's still in use, has to
+  be kept, can go, is on hold or has gone.
+- **Move through time.** Pull the date along, or press *Play the years*, and watch files come due.
+- **Find any file.** Its card shows the rule, where the rule comes from, and how far along it is.
 - **Key in records from paper.** Sixty real records arrive as source documents at *File intake* and stay off the shelves until someone keys them in:
   - **Checked as you type.** Every field is validated on each keystroke: dates must be real and written YYYY-MM-DD (the documents show them as 12/13/2024, the way the sources print them), amounts must be positive, record numbers must fit the issuing government's format, a request can't close in the future, and a grant's last payment must fall inside its fiscal year.
   - **Duplicates caught.** A number already on file is refused, and a near-match such as `800885` against `80088508` gets a warning. Amendment numbers like `20AEM842(a)` are refused, with a note to file them under the original contract.
@@ -31,19 +40,11 @@ It files 2,599 real government records, each under its own government's retentio
   - **Second-person check.** A second person keys the same document again without seeing the first entry. Fields that don't match are shown side by side and resolved against the document before the record is filed. Verifying your own keying draws a warning.
   - **A scoreboard** tracks keystrokes per hour, time per document, first-pass accuracy against the original document, mistakes caught by verification and mistakes that slipped through.
   - Enter moves to the next field and saves on the last one, so a document can be keyed without touching the mouse.
-
-  ![Keying a request slip: the date is rejected until it's in YYYY-MM-DD](docs/media/keying.gif)
-
-  ![Verification catching a mismatched date before filing](docs/media/verify.png)
-
-- **Place and release legal holds.** A held file can't be destroyed, even after its time is up, until someone releases the hold with a reason on record.
-- **Run a destruction review.** The desk lists only files that are past their date and not on hold. You tick the ones you've checked, sign as reviewer, and confirm. It issues a numbered certificate of destruction naming each file, the boxes they came from and the rule they were destroyed under.
-
-  ![A certificate of records destruction](docs/media/certificate.png)
-
-- **Browse the full rulebook.** All 322 items of the National Archives General Records Schedule, searchable, with the two that govern this room highlighted.
-- **Download the inventory** as a spreadsheet (CSV) for whatever date you're looking at.
-- **Check the activity log** to see every hold, release and destruction made at the desk.
+- **Put a file on hold.** It can't be destroyed, even when its time is up, until somebody lets it go and says why.
+- **Get rid of files.** It only offers the ones that are past their day and not on hold. You tick the ones you've checked and
+  sign, and it gives you a numbered certificate with every file, its box and the rule it went under.
+- **Read the rules.** All 322 kinds of file in the US National Archives' list, with a search box.
+- **Save the list** as a spreadsheet for whatever date you're looking at.
 
 ## The records and the rules
 
@@ -80,19 +81,42 @@ Every source row is checked on the way in, and problems are kept in a visible li
 - 3 Alberta contracts with impossible end dates (two on 1 Jan 2050, one on 31 Mar 2424), kept as published and flagged for correction. Two of them, `800885` and `80088508`, look like the same contract entered twice
 - The 2022-23 grant file writes dates as M/D/YYYY while earlier years use YYYY-MM-DD; they are converted on the way in
 
-The *Data checks* tab also shows how the requests ended. Most were closed without records being released: 473 were not proper requests and 177 were referred to another agency.
+The *Mistakes I found* tab also shows how the requests ended. Most were closed without records being released: 473 were not proper requests and 177 were referred to another agency.
 
 ## How it's built
 
-- `scripts/build_desk.py` reads the raw files in `data/raw/`, cleans them, matches each record to its rule, computes the destruction dates, files records into boxes and writes `docs/data/desk.json`.
-- `docs/` is a static site (plain HTML, CSS and JavaScript, no framework) published with GitHub Pages. `docs/intake.js` is the keying screen. Holds, destructions, keyed records and the activity log are saved in your browser, and *Reset the desk* clears them.
-- `tests/` checks the counts against the sources, the date arithmetic (including leap days), that the rules match the schedule, that no box mixes kinds or years, that bad rows are logged, and that the intake backlog is the fixed set of 60 records including the three impossible dates.
+- `scripts/build_desk.py` reads the original files in `data/raw`, cleans them up, matches each one to its rule, works out
+  the day it can go, puts it in a box and writes `docs/data/desk.json`.
+- `docs/` is the site: plain HTML, CSS and JavaScript. What you do at the desk is saved in your browser, and *Reset the desk*
+  clears it.
+- `boxes/` works out the box race and packs it into one page.
 
 ```bash
 pip install -r requirements.txt
-python scripts/build_desk.py   # rebuild docs/data/desk.json from data/raw
-python -m pytest -q            # run the checks
-python -m http.server -d docs  # open http://localhost:8000
+python scripts/build_desk.py
+node boxes/build.mjs
+python -m http.server -d docs     # then open http://localhost:8000
 ```
 
-Fonts: Bricolage Grotesque and IBM Plex, self-hosted under the SIL Open Font License.
+## Checking it
+
+```bash
+python -m pytest -q
+node --test boxes/*.test.mjs
+```
+
+The tests check the counts against the original files, the dates (leap days included), that no box mixes kinds or years, that
+bad rows are written down and not dropped, and that no other way of boxing ever beats boxing by the day files can go. CI also
+uses both pages in a real browser, right through to the certificate, on a computer and at phone size.
+
+## Good to know
+
+- How long you have to keep something depends on where you are and what it is. Check before you shred.
+- The boxes are mine. The files are real, but I don't know which shelf they're really on.
+- The request logs only say which year somebody asked, so the box race counts those from the middle of it.
+
+## Licences
+
+The US records are in the public domain. The Alberta records are under the
+[Open Government Licence – Alberta](https://open.alberta.ca/licence). The lettering is Righteous and Urbanist, both under the
+SIL Open Font License, with copies in `docs/fonts`.

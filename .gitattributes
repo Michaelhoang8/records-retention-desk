@@ -1,0 +1,4 @@
+*.woff2 binary
+*.webp binary
+*OFL.txt -text -whitespace
+docs/boxes.html linguist-generated

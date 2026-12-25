@@ -6,7 +6,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const fmt = iso => new Date(iso + "T12:00:00").toLocaleDateString("en-CA", { day: "numeric", month: "short", year: "numeric" });
 const money = n => n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const KIND = { foia: "U.S. information request", contract: "U.S. contract", "ab-contract": "Alberta contract", "ab-grant": "Alberta grant" };
-const STATUS = { intake: "Awaiting entry", active: "In use", retain: "Keeping", eligible: "Ready to destroy", hold: "On legal hold", destroyed: "Destroyed" };
+const STATUS = { intake: "Not typed in yet", active: "Still in use", retain: "Have to keep", eligible: "Can go", hold: "On hold", destroyed: "Destroyed" };
 
 /* ---------- saved desk state (this browser only) ---------- */
 const KEY = "records-retention-desk:v1";
@@ -47,15 +47,14 @@ function drawShelves() {
   const groupsOf = p => boxes.filter(b => b.startsWith(p));
   const rows = [];
   for (const group of [groupsOf("CON"), groupsOf("FOI"), groupsOf("ABC"), groupsOf("ABG")]) for (let i = 0; i < group.length; i += 10) rows.push(group.slice(i, i + 10));
-  let n = 0;
   el.innerHTML = rows.map((row, si) => `
     <div class="shelf-wrap" role="listitem">
       <p class="shelf-label">Shelf ${String.fromCharCode(65 + si)}: ${shelfLabel(row)}</p>
       <div class="shelf">${row.map(b => {
         const recs = inBox.get(b);
-        return `<button class="box" data-box="${b}" type="button" aria-label="Box ${b}, ${recs.length} files">
+        return `<button class="box lid-${b.slice(0, 3)}" data-box="${b}" type="button" aria-label="Box ${b}, ${recs.length} files">
           <span class="box-tag">${b}</span>
-          <span class="spines">${recs.map(r => `<i class="spine" data-id="${esc(r.id)}" style="--i:${n++ % 400}"></i>`).join("")}</span>
+          <svg class="spines" viewBox="0 0 40 100" preserveAspectRatio="none" aria-hidden="true">${recs.map((r, i) => `<rect class="spine" data-id="${esc(r.id)}" x="${i + .12}" y="12" width=".76" height="100"/>`).join("")}</svg>
         </button>`;
       }).join("")}${Array.from({ length: 10 - row.length }, () => `<span class="box-empty"></span>`).join("")}</div>
     </div>`).join("");
@@ -65,7 +64,7 @@ function drawShelves() {
 const spineEls = () => document.querySelectorAll(".spine");
 function paint() {
   const counts = { intake: 0, active: 0, retain: 0, eligible: 0, hold: 0, destroyed: 0 };
-  spineEls().forEach(s => { const st = status(byId.get(s.dataset.id)); counts[st]++; s.className = "spine " + st; });
+  spineEls().forEach(s => { const st = status(byId.get(s.dataset.id)); counts[st]++; s.setAttribute("class", "spine " + st); });
   document.querySelectorAll(".box").forEach(b => b.classList.toggle("held", inBox.get(b.dataset.box).some(r => state.holds[r.id])));
   $("#legend").innerHTML = Object.entries(STATUS).map(([k, v]) => `<li><span class="sw ${k}"></span>${v} <b>${counts[k].toLocaleString()}</b></li>`).join("");
   $("#review-count").textContent = counts.eligible.toLocaleString();
